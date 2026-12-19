@@ -1,0 +1,97 @@
+name: PR checks
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Fast repository checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Run existing tests and linters
+        run: |
+          set -euo pipefail
+          ran=0
+
+          if [ -f package.json ]; then
+            echo "Found package.json"
+            if [ -f package-lock.json ]; then
+              npm ci
+            else
+              npm install
+            fi
+            if node -e "const p=require('./package.json'); process.exit(p.scripts && p.scripts.test ? 0 : 1)"; then
+              echo "Running npm test"
+              npm test
+              ran=1
+            fi
+            if node -e "const p=require('./package.json'); process.exit(p.scripts && p.scripts.lint ? 0 : 1)"; then
+              echo "Running npm run lint"
+              npm run lint
+              ran=1
+            fi
+          fi
+
+          if [ -f pytest.ini ] || [ -f pyproject.toml ] || [ -d tests ] || ls test_*.py >/dev/null 2>&1; then
+            if python3 -c "import pytest" >/dev/null 2>&1 || python3 -m pip install pytest >/dev/null; then
+              echo "Running pytest"
+              python3 -m pytest
+              ran=1
+            fi
+          fi
+
+          if [ -f Makefile ] && grep -Eq '^test:' Makefile; then
+            echo "Running make test"
+            make test
+            ran=1
+          fi
+
+          if [ "$ran" -eq 0 ]; then
+            echo "No existing tests or linters found; skipping."
+          fi
+
+      - name: Check JavaScript and ESM syntax
+        run: |
+          set -euo pipefail
+          mapfile -t files < <(find . -type f \( -name '*.js' -o -name '*.mjs' \) -not -path './.git/*' | sort)
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "No .js or .mjs files found; skipping syntax check."
+            exit 0
+          fi
+          for file in "${files[@]}"; do
+            echo "node --check $file"
+            node --check "$file"
+          done
+          echo "JavaScript/ESM syntax check passed for ${#files[@]} file(s)."
+
+      - name: Verify CNAME is present and non-empty
+        run: |
+          set -euo pipefail
+          if [ ! -f CNAME ]; then
+            echo "No CNAME file in this repository; skipping."
+            exit 0
+          fi
+          if [ ! -s CNAME ]; then
+            echo "CNAME exists but is empty."
+            exit 1
+          fi
+          cname="$(tr -d '[:space:]' < CNAME)"
+          if [ -z "$cname" ]; then
+            echo "CNAME exists but contains only whitespace."
+            exit 1
+          fi
+          echo "CNAME is present and non-empty: $cname"
+
+      - name: Verify local HTML links
+        run: python3 .github/scripts/check-html-links.py
+
+      - name: Scan for leaked secrets
+        run: python3 .github/scripts/scan-secrets.py
