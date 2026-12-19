@@ -1,0 +1,7 @@
+{
+  "timestamp": "2026-11-09T20:58:23Z",
+  "gnss": { "lat": 40.7128, "lon": -74.0060, "alt_ellipsoidal_m": 17.5, "hdop": 0.33, "sats_used": 28, "horizontal_accuracy_1sigma_m": 1.3 },
+  "cellular": { "rsrp_dbm": -64, "sinr_db": 29.4, "timing_advance": 1, "estimated_distance_m": 78, "towers_used": 6, "multilateration_accuracy_m": 37 },
+  "host": "hds-dxsregqsdafg",
+  "notes": "Template values — no live GNSS/cellular hardware"
+}
