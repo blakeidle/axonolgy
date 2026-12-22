@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit repository configuration for blakeidle/axonolgy.
+# Hosted reviews read this file so Run configuration can resolve a repository
+# file instead of falling back to defaults with Repository/Branch/Commit unavailable.
+
+language: en-US
+enable_free_tier: true
+inheritance: false
+
+reviews:
+  profile: chill
+  auto_review:
+    enabled: true
+    drafts: false
+    auto_incremental_review: true
+    auto_pause_after_reviewed_commits: 5
+  finishing_touches:
+    # Fix comments: one-off repairs of unresolved CodeRabbit findings.
+    autofix:
+      enabled: true
+    # Used by Autofix when required CI checks fail.
+    fix_ci:
+      enabled: true
+    # Used by Autofix when the pull request has merge conflicts.
+    resolve_merge_conflict:
+      enabled: true
